@@ -147,3 +147,20 @@ def test_status_reflects_attendance(client, app, make_user):
     client.post(f"/api/events/{eid}/sign-in", json={"latitude": 37.0, "longitude": -122.0})
     page = client.get("/status").data
     assert b"Done Event" in page and b"CURRENT STATUS: INCOMPLETE" in page  # SJ still missing
+
+
+@pytest.mark.parametrize(
+    "target", ["//evil.example", "/\\evil.example", "https://evil.example", "evil"]
+)
+def test_safe_next_rejects_offsite(app, target):
+    from uhp_app.auth import _safe_next
+
+    with app.test_request_context():
+        assert _safe_next(target) == "/home"
+        assert _safe_next("/status") == "/status"
+
+
+def test_email_validation_is_linear_time(client):
+    evil = "a@" + "a." * 5000 + "!"
+    r = client.post("/register", data={"email": evil, "name": "X", "password": "longenough"})
+    assert b"valid email" in r.data

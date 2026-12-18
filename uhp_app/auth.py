@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable
 from functools import wraps
 from typing import Any
+from urllib.parse import urlsplit
 
 from flask import (
     Blueprint,
@@ -27,7 +28,8 @@ from .models import User, db
 
 bp = Blueprint("auth", __name__)
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Dots are excluded from the domain labels so the pattern has no ambiguous overlap (no ReDoS).
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
 MIN_PASSWORD = 8
 # Constant-time-ish defence against user enumeration on login.
 _DUMMY_HASH = generate_password_hash("not-a-real-password")
@@ -52,8 +54,16 @@ def login_required(view: Callable[..., Any]) -> Callable[..., Any]:
 
 
 def _safe_next(target: str | None) -> str:
-    if target and target.startswith("/") and not target.startswith("//"):
-        return target
+    """Only allow same-site relative paths as post-login redirect targets."""
+    if target and "\\" not in target:
+        parts = urlsplit(target)
+        if (
+            not parts.scheme
+            and not parts.netloc
+            and target.startswith("/")
+            and not target.startswith("//")
+        ):
+            return target
     return url_for("views.home")
 
 
@@ -84,7 +94,7 @@ def register() -> str | Response:
         password = request.form.get("password", "")
         domain = str(current_app.config.get("ALLOWED_EMAIL_DOMAIN") or "")
         error = None
-        if not EMAIL_RE.match(email) or len(email) > 254:
+        if len(email) > 254 or not EMAIL_RE.match(email):
             error = "Enter a valid email address."
         elif domain and not email.endswith("@" + domain):
             error = f"Sign-ups are limited to @{domain} addresses."
