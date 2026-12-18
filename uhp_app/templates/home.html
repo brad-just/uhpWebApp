@@ -1,0 +1,79 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row justify-content-center mt-4">
+
+    <div class="col-lg-6 mb-4">
+      <h2 class="h3 text-center pb-2 border-bottom border-dark">Upcoming Events</h2>
+
+      <div id="feedback" class="alert d-none text-center" role="alert" aria-live="polite"></div>
+
+      {% for event in events %}
+      <div class="card bg-grey mt-3">
+        <div class="card-header">
+          <h3 class="h5 card-title text-center m-0">{{ event.title }}</h3>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item text-center">{{ 'Social Justice' if event.requirement == 'SJ' else 'UHP' }} event</li>
+          <li class="list-group-item text-center">{{ event.location }}</li>
+          <li class="list-group-item text-center">{{ event.starts_at | localdate }}</li>
+          <li class="list-group-item text-center">{{ event.starts_at | localtime }} – {{ event.ends_at | localtime }}</li>
+        </ul>
+        <div class="card-body">
+          <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+            <button type="button" class="btn btn-lg bg-header text-white" data-bs-toggle="modal"
+                    data-bs-target="#modal-{{ event.id }}">Description</button>
+
+            {% if event.id in attended %}
+              <button class="btn btn-lg btn-success" disabled>Signed in ✓</button>
+            {% elif event.id in open_ids %}
+              <button class="btn btn-lg bg-header text-white" data-action="sign-in"
+                      data-url="{{ url_for('api.sign_in', event_id=event.id) }}">SIGN IN</button>
+            {% elif event.id in rsvped %}
+              <button class="btn btn-lg btn-secondary" disabled>RSVP'd ✓</button>
+            {% else %}
+              <button class="btn btn-lg bg-header text-white" data-action="rsvp"
+                      data-url="{{ url_for('api.rsvp', event_id=event.id) }}">RSVP</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="modal fade" id="modal-{{ event.id }}" tabindex="-1" aria-labelledby="modal-title-{{ event.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content bg-cream">
+            <div class="modal-header">
+              <h4 class="modal-title h5" id="modal-title-{{ event.id }}">{{ event.title }}</h4>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body"><p>{{ event.description }}</p></div>
+            <div class="modal-footer">
+              <button type="button" class="btn bg-header text-white" data-bs-dismiss="modal">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-center mt-4 text-muted">No upcoming events yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-5 mb-4">
+      <h2 class="h3 text-center pb-2 border-bottom border-dark">Program Updates</h2>
+      {% for update in updates %}
+      <div class="card mt-3">
+        <div class="card-body">
+          <h3 class="h5 card-title">{{ update.subject }}</h3>
+          <p class="card-text">{{ update.body }}</p>
+          <p class="card-text text-start">– {{ update.author }}</p>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-center mt-4 text-muted">No updates yet.</p>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/events.js') }}"></script>{% endblock %}

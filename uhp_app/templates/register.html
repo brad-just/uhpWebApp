@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block title %}Create account · UHP{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-sm-8 col-md-5">
+      <div class="card">
+        <div class="card-body">
+          <h1 class="h3 text-center mb-4">Create account</h1>
+          <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label class="form-label" for="name">Name</label>
+              <input class="form-control" id="name" name="name" autocomplete="name" maxlength="120" required autofocus>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="email">Email</label>
+              <input class="form-control" id="email" name="email" type="email" autocomplete="username" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="password">Password</label>
+              <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+              <div class="form-text">At least 8 characters.</div>
+            </div>
+            <button class="btn bg-header text-white w-100" type="submit">Create account</button>
+          </form>
+          <p class="text-center mt-3 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+name: CI
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy uhp_app
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true }
+      - run: uv sync --frozen --python ${{ matrix.python-version }}
+      - run: uv run pytest
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run pip-audit
+  docker:
+    name: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Validate compose file
+        run: SECRET_KEY=ci docker compose config -q
+      - name: Build image (SQLite)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: uhp-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build image (with Postgres driver)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-args: UV_EXTRAS=--extra postgres
+          tags: uhp-app:ci-postgres
+          cache-from: type=gha
+      - name: Smoke test the container
+        run: |
+          docker run -d --name uhp -p 8000:8000 -e SECRET_KEY=ci-only-secret uhp-app:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/healthz && break
+            sleep 1
+            if [ "$i" = 30 ]; then docker logs uhp; exit 1; fi
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:8000/
+          curl -fsS -o /dev/null http://127.0.0.1:8000/login
+          docker inspect --format '{{.State.Health.Status}}' uhp

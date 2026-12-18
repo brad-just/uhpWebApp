@@ -1,0 +1,45 @@
+# Default: app + SQLite on a named volume.
+#   docker compose up --build
+# With Postgres instead:
+#   docker compose --profile postgres up --build   (and set DATABASE_URL, see below)
+services:
+  app:
+    build:
+      context: .
+      args:
+        UV_EXTRAS: ${UV_EXTRAS:-}   # UV_EXTRAS="--extra postgres" adds the Postgres driver
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/uhp.db}
+      ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    volumes:
+      - uhp-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  db:
+    profiles: [postgres]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: uhp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-uhp}
+      POSTGRES_DB: uhp
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uhp"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  uhp-data:
+  pg-data:
