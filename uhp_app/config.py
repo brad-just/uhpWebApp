@@ -33,6 +33,8 @@ class Config:
     )
     # Minutes before an event starts that attendees may sign in.
     SIGN_IN_EARLY_MINUTES: int = 15
+    # Lifetime of mobile API bearer tokens, in seconds (default 30 days).
+    MOBILE_TOKEN_MAX_AGE: int = 30 * 24 * 3600
     TESTING: bool = False
 
     def as_mapping(self) -> dict[str, object]:

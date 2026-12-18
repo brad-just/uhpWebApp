@@ -87,6 +87,7 @@ All settings are environment variables (see [`.env.example`](.env.example)).
 | `ALLOWED_EMAIL_DOMAIN` | *(any)* | Restrict sign-ups to one domain, e.g. `example.edu`. |
 | `SESSION_COOKIE_SECURE` | `true` | Set `false` only for plain-HTTP local use. |
 | `SEED_DEMO_DATA` | `false` | Insert demo events, updates and a demo user if the DB has no events. |
+| `MOBILE_TOKEN_MAX_AGE` | `2592000` | Lifetime in seconds of mobile API tokens. |
 | `DISPLAY_TIMEZONE` | `America/Los_Angeles` | Time zone used when rendering event times. |
 
 CLI helpers: `flask --app uhp_app seed-demo`, `flask --app uhp_app create-user EMAIL NAME`.
@@ -103,7 +104,8 @@ flowchart LR
 - `uhp_app/__init__.py`: app factory, security headers, health check
 - `models.py`: `User`, `Event`, `Rsvp`, `Attendance`, `Update` (SQLAlchemy 2.0)
 - `services.py`: haversine geofence and academic-year status logic (pure, unit-tested)
-- `auth.py` / `views.py` / `api.py`: blueprints for accounts, pages and the JSON endpoints
+- `auth.py` / `views.py` / `api.py`: blueprints for accounts, pages and the browser JSON endpoints
+- `mobile_api.py`: bearer-token API at `/api/v1` for the companion mobile app ([docs/api.md](docs/api.md))
 
 More detail: [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md),
 and the [decision records](docs/adr/).
