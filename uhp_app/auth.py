@@ -21,6 +21,7 @@ from flask import (
     url_for,
 )
 from sqlalchemy import select
+from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.wrappers import Response
 
@@ -54,17 +55,24 @@ def login_required(view: Callable[..., Any]) -> Callable[..., Any]:
 
 
 def _safe_next(target: str | None) -> str:
-    """Only allow same-site relative paths as post-login redirect targets."""
-    if target and "\\" not in target:
-        parts = urlsplit(target)
-        if (
-            not parts.scheme
-            and not parts.netloc
-            and target.startswith("/")
-            and not target.startswith("//")
-        ):
-            return target
-    return url_for("views.home")
+    """Resolve a post-login redirect target to one of this app's own GET pages.
+
+    The raw value is never redirected to: it must be a plain path that matches a registered route,
+    and the URL returned is rebuilt from that route with ``url_for``.
+    """
+    default = url_for("views.home")
+    if not target or "\\" in target or not target.startswith("/") or target.startswith("//"):
+        return default
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return default
+    try:
+        endpoint, values = current_app.url_map.bind("localhost").match(parts.path, method="GET")
+    except HTTPException:  # NotFound, MethodNotAllowed, RequestRedirect
+        return default
+    if endpoint == "static":
+        return default
+    return url_for(endpoint, **values)
 
 
 def _start_session(user: User) -> None:
