@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Token-authenticated JSON API for the mobile app under `/api/v1` (login, events, participation, RSVP,
+  geofenced sign-in), documented in `docs/api.md` and pinned by `contract/v1` fixtures.
+- `MOBILE_TOKEN_MAX_AGE` setting.
+
+### Changed
+- RSVP and sign-in rules moved into `services.py` so the browser and mobile endpoints share them.
+
 ## 1.0.0 — Modernization
 
 Rewrite of the original 2019 Flask 1.1 / Google Apps Script app.
