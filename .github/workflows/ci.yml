@@ -47,7 +47,7 @@ jobs:
       - name: Validate compose file
         run: SECRET_KEY=ci docker compose config -q
       - name: Build image (SQLite)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -55,7 +55,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Build image (with Postgres driver)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           build-args: UV_EXTRAS=--extra postgres
