@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -72,3 +72,19 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8000/
           curl -fsS -o /dev/null http://127.0.0.1:8000/login
           docker inspect --format '{{.State.Health.Status}}' uhp
+      - name: Smoke test against Postgres
+        env:
+          SECRET_KEY: ci-only-secret
+          UV_EXTRAS: --extra postgres
+          DATABASE_URL: postgresql+psycopg://uhp:uhp@db:5432/uhp
+          SEED_DEMO_DATA: "true"
+        run: |
+          docker rm -f uhp
+          docker compose --profile postgres up -d --wait db
+          docker compose up -d --build --wait app
+          curl -fsS -o /dev/null -H 'Content-Type: application/json' \
+            -d '{"email":"student@example.edu","password":"demo-password"}' \
+            http://127.0.0.1:8000/api/v1/auth/login
+      - name: Postgres smoke test logs
+        if: failure()
+        run: docker compose --profile postgres logs
