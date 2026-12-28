@@ -1,0 +1,12 @@
+{
+  "requirements": [
+    {
+      "requirement": "UHP",
+      "complete": true,
+      "eventTitle": "Honors Welcome Mixer",
+      "date": "2026-11-15T19:00:00Z"
+    },
+    { "requirement": "SJ", "complete": false, "eventTitle": null, "date": null }
+  ],
+  "rsvps": [2]
+}
