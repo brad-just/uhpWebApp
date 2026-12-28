@@ -41,11 +41,12 @@ def create_app(overrides: dict[str, object] | None = None) -> Flask:
     db.init_app(app)
     csrf.init_app(app)
 
-    from . import api, auth, cli, views
+    from . import api, auth, cli, mobile_api, views
 
     app.register_blueprint(views.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(api.bp)
+    app.register_blueprint(mobile_api.bp)
     cli.register(app)
 
     tz = ZoneInfo(str(app.config["DISPLAY_TIMEZONE"]))
