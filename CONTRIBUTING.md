@@ -1,7 +1,7 @@
 # Contributing
 
 ```bash
-make install     # uv sync (Python 3.12, dev group) + pre-commit hooks
+make install     # uv sync (Python 3.15, dev group) + pre-commit hooks
 make run         # dev server with demo data at http://127.0.0.1:5000
 make lint typecheck test
 ```
